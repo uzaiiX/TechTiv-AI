@@ -15,6 +15,8 @@ COPY prisma ./prisma
 COPY prisma.config.ts ./
 COPY tsconfig.json ./
 COPY src ./src
+# PDF letterhead icon (tiv-icon.png) — required by documents/logo.ts
+COPY assets ./assets
 
 RUN npx prisma generate && npm run build && npm prune --omit=dev
 
