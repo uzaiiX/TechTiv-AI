@@ -1,7 +1,10 @@
 import { Resend } from "resend";
 import { callProvider } from "@/lib/providers";
 import {
+  agreementSentSubject,
   analysisReadySubject,
+  buildAgreementSentHtml,
+  buildAgreementSentText,
   buildAnalysisReadyHtml,
   buildAnalysisReadyText,
   buildMagicLinkHtml,
@@ -10,6 +13,7 @@ import {
   buildServiceRequestText,
   magicLinkSubject,
   serviceRequestSubject,
+  type AgreementSentEmailParams,
   type AnalysisReadyEmailParams,
   type MagicLinkEmailParams,
   type ServiceRequestEmailParams,
@@ -127,5 +131,32 @@ export async function sendPaymentReceivedEmail(input: {
     subject: "Payment received — you can start the next analysis",
     text,
     html: `<p>Payment received.</p><p>Your next website analysis can start now.</p><p><a href="${input.continueUrl}">Return to your analysis</a></p>`,
+  });
+}
+
+/** Best-effort. Sending the agreement record should still succeed if mail fails. */
+export async function sendAgreementDocumentEmail(
+  params: AgreementSentEmailParams,
+): Promise<{ id: string }> {
+  return deliverEmail({
+    to: params.to,
+    subject: agreementSentSubject(params.documentNumber),
+    html: buildAgreementSentHtml(params),
+    text: buildAgreementSentText(params),
+  });
+}
+
+/** Best-effort. Sending the FSD record should still succeed if mail fails. */
+export async function sendFsdDocumentEmail(
+  params: AgreementSentEmailParams,
+): Promise<{ id: string }> {
+  return deliverEmail({
+    to: params.to,
+    subject: agreementSentSubject(params.documentNumber),
+    html: buildAgreementSentHtml({
+      ...params,
+      portalCtaLabel: params.portalCtaLabel ?? "Open specifications",
+    }),
+    text: buildAgreementSentText(params),
   });
 }

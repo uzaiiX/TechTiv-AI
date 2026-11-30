@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Download, Lock, MessageSquare, Mic } from "lucide-react";
 import type { AnalysisDetail } from "@/lib/dashboard/types";
-import { averageScorecardScore } from "@/lib/dashboard/types";
 import { AnalysisProgressPanel } from "@/components/analysis/analysis-progress-panel";
 import {
   ConsultationTranscript,
@@ -19,7 +18,6 @@ export function AnalysisDetailView({ detail }: { detail: AnalysisDetail }) {
   const proposal = detail.proposal;
   const report = proposal?.reportJson;
   const inFlight = !isTerminalStatus(detail.status);
-  const aiScore = averageScorecardScore(report?.scorecard);
   const [reportPublic, setReportPublic] = useState(detail.reportPublic);
   const [sharing, setSharing] = useState(false);
 
@@ -38,16 +36,19 @@ export function AnalysisDetailView({ detail }: { detail: AnalysisDetail }) {
             <h1 className="mt-2 font-display text-3xl font-semibold text-text-primary">
               {detail.domain}
             </h1>
-            {aiScore != null ? (
-              <p className="mt-2 text-base text-text-muted">
-                Business AI Score{" "}
-                <span className="font-semibold text-brand-cyan">{aiScore}/100</span>
-              </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={detail.status === "DONE" ? "lime" : "default"}>
+              {detail.status}
+            </Badge>
+            {detail.status === "DONE" ? (
+              <PortalActionButtons
+                analysisId={detail.id}
+                pdfUnlocked={detail.pdfUnlocked}
+                hasReport={Boolean(report || proposal)}
+              />
             ) : null}
           </div>
-          <Badge variant={detail.status === "DONE" ? "lime" : "default"}>
-            {detail.status}
-          </Badge>
         </div>
       </div>
 
@@ -74,6 +75,29 @@ export function AnalysisDetailView({ detail }: { detail: AnalysisDetail }) {
         <GlassPanel className="border-accent-rose/30 bg-accent-rose/10 p-6">
           <p className="text-lg font-semibold text-text-primary">Analysis paused</p>
           <p className="mt-2 text-base text-text-muted">{detail.errorMsg}</p>
+        </GlassPanel>
+      ) : null}
+
+      {detail.status === "DONE" && report ? (
+        <ReportView
+          analysisId={detail.id}
+          domain={detail.domain}
+          leadEmail={detail.leadEmail}
+          report={report}
+          pdfUnlocked={detail.pdfUnlocked}
+        />
+      ) : null}
+
+      {detail.status === "DONE" && proposal && !report ? (
+        <GlassPanel className="p-6">
+          <h2 className="font-display text-xl font-semibold text-text-primary">
+            Legacy report
+          </h2>
+          <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-text-muted">
+            {proposal.narrativeText ??
+              proposal.strategyJson?.businessSummary ??
+              "This report predates the current report format."}
+          </p>
         </GlassPanel>
       ) : null}
 
@@ -115,43 +139,12 @@ export function AnalysisDetailView({ detail }: { detail: AnalysisDetail }) {
         </GlassPanel>
       ) : null}
 
-      {detail.status === "DONE" ? (
-        <PortalActions
-          analysisId={detail.id}
-          pdfUnlocked={detail.pdfUnlocked}
-          hasReport={Boolean(report || proposal)}
-        />
-      ) : null}
-
-      {detail.status === "DONE" && report ? (
-        <ReportView
-          analysisId={detail.id}
-          domain={detail.domain}
-          leadEmail={detail.leadEmail}
-          report={report}
-          pdfUnlocked={detail.pdfUnlocked}
-        />
-      ) : null}
-
-      {detail.status === "DONE" && proposal && !report ? (
-        <GlassPanel className="p-6">
-          <h2 className="font-display text-xl font-semibold text-text-primary">
-            Legacy report
-          </h2>
-          <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-text-muted">
-            {proposal.narrativeText ??
-              proposal.strategyJson?.businessSummary ??
-              "This report predates the current report format."}
-          </p>
-        </GlassPanel>
-      ) : null}
-
       <ConsultationTranscript messages={detail.consultation} />
     </div>
   );
 }
 
-function PortalActions({
+function PortalActionButtons({
   analysisId,
   pdfUnlocked,
   hasReport,
@@ -161,67 +154,30 @@ function PortalActions({
   hasReport: boolean;
 }) {
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <GlassPanel className="p-5">
-        <MessageSquare size={18} className="text-brand-cyan" />
-        <h3 className="mt-3 font-display text-base font-semibold text-text-primary">
-          AI Consultant
-        </h3>
-        <p className="mt-2 text-sm leading-relaxed text-text-muted">
-          Continue the text conversation about this blueprint and next steps.
-        </p>
-        <Button
-          href={`/dashboard/consultant?analysisId=${analysisId}`}
-          size="sm"
-          className="mt-4"
-        >
-          Open chat
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        href={`/dashboard/consultant?analysisId=${analysisId}`}
+        size="sm"
+        variant="outline"
+      >
+        <MessageSquare size={14} className="mr-1.5" /> Chat
+      </Button>
+      <Button
+        href={`/dashboard/consultant?analysisId=${analysisId}#voice`}
+        size="sm"
+        variant="outline"
+      >
+        <Mic size={14} className="mr-1.5" /> Voice
+      </Button>
+      {hasReport && pdfUnlocked ? (
+        <Button href={`/api/analysis/${analysisId}/pdf`} size="sm">
+          <Download size={14} className="mr-1.5" /> Download PDF
         </Button>
-      </GlassPanel>
-
-      <GlassPanel className="p-5">
-        <Mic size={18} className="text-brand-cyan" />
-        <h3 className="mt-3 font-display text-base font-semibold text-text-primary">
-          Voice Consultant
-        </h3>
-        <p className="mt-2 text-sm leading-relaxed text-text-muted">
-          Talk through this blueprint in real time with Gemini Live.
-        </p>
-        <Button
-          href={`/dashboard/consultant?analysisId=${analysisId}#voice`}
-          size="sm"
-          className="mt-4"
-        >
-          Open voice
+      ) : (
+        <Button size="sm" disabled>
+          <Lock size={14} className="mr-1.5" /> PDF locked
         </Button>
-      </GlassPanel>
-
-      <GlassPanel className="flex flex-col justify-between p-5">
-        <div>
-          {pdfUnlocked ? (
-            <Download size={18} className="text-brand-cyan" />
-          ) : (
-            <Lock size={18} className="text-text-muted" />
-          )}
-          <h3 className="mt-3 font-display text-base font-semibold text-text-primary">
-            PDF download
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-text-muted">
-            {pdfUnlocked
-              ? "Full strategy PDF is available for this blueprint."
-              : "PDF unlock will require the $5 Blueprint entitlement."}
-          </p>
-        </div>
-        {hasReport && pdfUnlocked ? (
-          <Button href={`/api/analysis/${analysisId}/pdf`} size="sm" className="mt-4">
-            <Download size={14} className="mr-1.5" /> Download PDF
-          </Button>
-        ) : (
-          <Button size="sm" className="mt-4" disabled>
-            <Lock size={14} className="mr-1.5" /> Locked
-          </Button>
-        )}
-      </GlassPanel>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { closeBrowser } from "./documents/browser.js";
 import { checkDatabaseConnection, disconnectDatabase } from "./lib/prisma.js";
 import { checkRedisConnection, disconnectRedis } from "./lib/redis.js";
 import { createAnalysisWorker } from "./worker.js";
@@ -30,6 +31,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string) => {
     console.log(`[worker] Received ${signal}, shutting down...`);
     await worker.close();
+    await closeBrowser();
     await disconnectRedis();
     await disconnectDatabase();
     await new Promise<void>((resolve) => healthServer.close(() => resolve()));

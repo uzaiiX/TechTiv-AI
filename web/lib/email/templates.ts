@@ -216,6 +216,66 @@ export function buildServiceRequestText(params: ServiceRequestEmailParams): stri
   return lines.join("\n");
 }
 
+export type AgreementSentEmailParams = {
+  to: string;
+  partyName: string;
+  documentNumber: string;
+  kindLabel: string;
+  portalUrl: string;
+  supportEmail: string;
+  /** Button label in the email (defaults to Open agreements). */
+  portalCtaLabel?: string;
+};
+
+export function agreementSentSubject(documentNumber: string): string {
+  return `Please review and sign ${documentNumber}`;
+}
+
+export function buildAgreementSentHtml(params: AgreementSentEmailParams): string {
+  return `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f172a;padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:16px;padding:32px;">
+          <tr><td>
+            <p style="margin:0 0 8px;color:#64748b;font-size:13px;text-transform:uppercase;letter-spacing:0.06em;">TechTivAI</p>
+            <h1 style="margin:0 0 16px;color:#0f172a;font-size:22px;">${escapeHtml(params.kindLabel)} ready to sign</h1>
+            <p style="margin:0 0 12px;color:#334155;font-size:15px;">Hi ${escapeHtml(params.partyName)},</p>
+            <p style="margin:0 0 12px;color:#334155;font-size:15px;">
+              Your ${escapeHtml(params.kindLabel.toLowerCase())}
+              <strong>${escapeHtml(params.documentNumber)}</strong>
+              is ready. Download it from your portal, sign offline, and return the signed PDF to
+              ${escapeHtml(params.supportEmail)}.
+            </p>
+            <p style="margin:24px 0;">
+              <a href="${escapeHtml(params.portalUrl)}" style="display:inline-block;background:#c6ff00;color:#0a2a1a;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px;">
+                ${escapeHtml(params.portalCtaLabel?.trim() || "Open agreements")}
+              </a>
+            </p>
+          </td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function buildAgreementSentText(params: AgreementSentEmailParams): string {
+  return [
+    `Hi ${params.partyName},`,
+    "",
+    `Your ${params.kindLabel.toLowerCase()} ${params.documentNumber} is ready.`,
+    "Download it from your portal, sign offline, and return the signed PDF.",
+    "",
+    params.portalUrl,
+    "",
+    `Questions: ${params.supportEmail}`,
+  ].join("\n");
+}
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")

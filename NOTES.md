@@ -596,4 +596,227 @@ TechTivAI — live deploy and billing
 [✅] Prepared the reports of what is complete, how analysis and payment work, and the next recommendations.
 
 
+27-Oct-2026
+TechTivAI
+[✅] Fixed UI bugs across the site so layouts, buttons, and the analysis screens stay consistent on the live pages.
+[✅] Added a Login button in the public navbar for regular users. Signed-in users see My Portal and go to their dashboard.
+[✅] Fixed production issues and tested the full path: new account, analysis, blueprint, and the sandbox payment on the live site.
+[✅] Recorded a Loom video of the complete process so the team can see how the system works from start to a finished blueprint.
+[✅] Fixed the worker path so a stopped job no longer leaves the page spinning. The screen pauses and offers Try again.
+[✅] Fixed the web questions step so a worker error returns a plain message instead of a raw JSON failure.
+[✅] Fixed the live research stream so a closed connection no longer crashes the server while an analysis is running.
+
+
+28-Oct-2026
+TechTivAI — fixes and code quality
+[✅] Fixed remaining bugs in the web and worker so analysis, checkout, and the portal keep working on the live site.
+[✅] Improved code speed so pages and analysis status load with less extra work on each request.
+[✅] Cleaned dead code that was no longer used, so the codebase is easier to follow.
+[✅] Improved code quality in the payment, analysis, and portal paths so the same rules are used in one place.
+[✅] Checked the cleaned code against the live flow: start an analysis, finish a blueprint, and open billing.
+
+
+39-Oct-2026
+TechTivAI — payments and portal
+[✅] Fixed the Stripe webhook so a repeated notice cannot grant a second run, and a closed connection still records the payment.
+[✅] Fixed payment retry so a failed or unfinished $5 charge can be paid again from the same analysis.
+[✅] Cleaned the Billing page so a successful charge shows the amount and time, and a pending charge shows a short note and Pay now.
+[✅] Improved the client portal shell so Billing, Blueprints, and the rest of the menu stay consistent for a signed-in user.
+[✅] Improved code speed and removed unused payment and portal code so those screens do less work on each load.
+[✅] Checked webhook, retry, and Billing together on the live path after the cleanup.
+
+
+31-Oct-2026
+TechTivAI — admin, worker, and Vercel
+[✅] Fixed admin panel bugs so leads, analyses, payments, and the overview stay usable on the live site.
+[✅] Fixed worker and backend API issues so a queued analysis still finishes when the job is picked up.
+[✅] Fixed Vercel production issues that were breaking the deployed web app after the latest payment changes.
+[✅] Improved code speed and removed unused admin and worker code so those paths do less work on each request.
+[✅] Improved code quality so admin pages and worker APIs follow the same status and error handling.
+[✅] Tested the admin, a worker run, and the Vercel site after the cleanup.
+
+
+02-Nov-2026
+TechTivAI — analysis console and reports
+[✅] Fixed the intelligence console so finished research steps show a check and only the current step keeps a spinner.
+[✅] Improved the analysis workflow so a confirmed brief moves into research without dropping the questions already answered.
+[✅] Improved AI questionnaire accuracy so the questions stay on the client’s business, tools, and goal instead of drifting off topic.
+[✅] Fixed blueprint report issues so the finished score, problems, and PDF stay aligned with the analysis that was just run.
+[✅] Improved code speed and removed unused console and report code so those screens do less work on each load.
+
+
+[✅] Checked a full run after the cleanup: questions, research steps, and the finished blueprint.
+
+
+03-Nov-2026
+TechTivAI — database and analysis activity
+[✅] Fixed database issues that were slowing analysis reads, so status and activity lists come back without extra queries.
+[✅] Added indexes on the analysis activity tables so the live research feed does not scan the full history on each poll.
+[✅] Fixed analysis activity bugs so each step is stored once and shows in order on the intelligence console.
+[✅] Improved code speed and removed unused activity and database code so the worker and the web app do less work per run.
+[✅] Improved code quality so activity writes and status updates follow the same path in the worker and the web app.
+[✅] Checked a running analysis after the cleanup: steps appear in order, and the finished blueprint still opens.
+
+
+04-Nov-2026
+TechTivAI — commercial product plan
+[✅] Reviewed what is already live: analysis, blueprint, consultant, build requests, the client portal, and the $5 test payment.
+[✅] Listed what is still missing for a commercial product: a clear $5 credit, live billing, a failed-job alert, monthly plans, and work the client can see get done.
+[✅] Compared similar products. Audit tools sell a plan. Tools such as Lindy and Zapier run the work. TechTivAI matches the first kind today.
+[✅] Wrote the commercial plan in build order: $5 as one or two extra analyses, live billing, a worker that marks a failed job, monthly credits, then one workflow that gets delivered.
+[✅] Set the second kind as the future product: TechTivAI carries out the one workflow the blueprint already named, with a person approving anything that is sent.
+[✅] Wrote a report about what is done, what is missing, and what comes next.
+
+
+05-Nov-2026
+TechTivAI — reports and monthly plans
+[✅] Fixed database issues and added indexes so analysis and report reads stay fast as more blueprints are stored.
+[✅] Improved the blueprint and PDF reports so the score, problems, and recommended services stay clear and match the analysis.
+[✅] Started monthly subscription packages, in part, so billing is not only the one-time $5 analysis charge.
+[✅] Fixed related bugs in checkout and billing while that monthly package work was started.
+[✅] Improved code speed and removed unused report and billing code so those screens do less work on each load.
+
+
+[✅] Checked a blueprint report and the Billing page after the cleanup.
+
+
+06-Nov-2026
+TechTivAI — report templates and clarity
+[✅] Fixed database issues that were affecting how analysis reports are stored and loaded.
+[✅] Improved the analysis report templates so the score, problems, opportunities, and services read in a clear order.
+[✅] Improved the PDF and the portal report so a client can see the result without hunting through the page.
+[✅] Fixed related bugs so the report template and the saved analysis stay aligned.
+[✅] Checked a finished blueprint on screen and in the PDF after the template changes.
+
+
+9-Nov-2026
+TechTivAI — subscription packages research and plan
+[✅] Researched how competitors package and price monthly and yearly plans, including Zapier, Relevance AI, Lindy, VenturusAI, and PrometAI, so our plans are based on what the market already sells instead of guesses.
+[✅] Researched done-for-you automation and managed AI agent retainers, including their setup fees, monthly fees, and what each tier includes, so the NxTechNova-style automation offer and the agentic AI offer each have a market price to compare against.
+[✅] Checked the real cost of a finished analysis from the usage log, which is about $0.39 on average and $1.00 at most, so the credits in each plan are priced with a safe margin.
+[✅] Wrote the subscription packages plan with monthly and yearly prices for three tracks: software plans (Solo, Pro, Agency), done-for-you automation (Starter, Growth, Scale), and managed agentic AI, with yearly set at two months free.
+[✅] Mapped the plans onto the current system, covering Stripe subscription checkout, the new webhook events, the plan, subscription and credit ledger tables, and the order in which credits are used, so the build can start without redesigning the $5 payment flow.
+[✅] Set the build order and listed the open decisions on prices, yearly discount, and the free trial, so the next step is a clear choice and not more research.
+
+
+11-Nov-2026
+TechTivAI — monthly and yearly plans, backend
+[✅] Added subscription and credit ledger tables and a separate admin switch for plans, so every plan credit is recorded and plans can be shown or hidden.
+[✅] Built Solo, Pro and Agency plans with monthly and yearly Stripe prices that are created on first use, so test and live mode need no copied price ids.
+[✅] Built the plan checkout, the Stripe billing portal, and the new webhook events, so a user can pay for a plan, get credits, and change or cancel it alone.
+[✅] Set the credit rules: monthly reset, monthly refill on yearly plans, spent credits kept on a plan change, and credits removed on cancel.
+[✅] Changed the credit order to free first, plan credit, $5 credit, then pay, and limited plan credits to the signed-in owner, so a typed email cannot use someone's plan.
+[✅] Fixed the webhook so Stripe retries a failed event, and fixed the stuck database migration so the new tables are applied.
+
+
+12-Nov-2026
+TechTivAI — monthly and yearly plans, screens and testing
+[✅] Added self-serve plans with a monthly and yearly toggle to the pricing page, plus automation and AI agent plans that send people to a consultant.
+[✅] Added a plan card and credit activity to the client Billing page, and a plan switch and subscribers table to the admin Payments page.
+[✅] Added the plan option to the pay step, opening plans in a new tab and returning to the same analysis once Stripe confirms.
+[✅] Added a Waiting to start status with a Continue button in the portal, so a closed analysis can still be started from the dashboard.
+[✅] Tested the plan flow in Stripe test mode with replay, parallel spending, upgrade, yearly refill, and cancel, and all 17 checks passed.
+
+
+13-Nov-2026
+TechTivAI — invoices and report improvements
+[✅] Worked on the billing and invoice issues: set up the fix for Stripe-only receipts with a branded invoice, an invoice list, and a plan confirmation for every subscriber.
+[✅] Worked on the blueprint report issues: set up the fix for the missing logo, cover and page numbers, the stripped accents and Urdu or Arabic text, and the PDF that is rebuilt on every download and never saved.
+[✅] Compared Crystal Reports, react-pdf, Typst and Chromium for making PDFs, and Documenso, DocuSeal and DocuSign for signing, with their prices.
+[✅] Wrote the plan for invoices, NDAs, agreements, FSDs and subscriber packages on our own Postgres database, with the tables and build order.
+[✅] Build blueprint report work: cover page, page numbers, Unicode fonts, tables and charts, and saved, versioned PDFs.
+
+
+16-Nov-2026
+TechTivAI — analysis reports, speed, and code quality
+[✅] Fixed analysis report bugs so the score, problems, opportunities, and services stay aligned with the finished run.
+[✅] Improved the analysis reports so the blueprint on screen and in the PDF is crystal clear for the client.
+[✅] Improved code speed so analysis status, report pages, and the intelligence console do less work on each load.
+[✅] Cleaned dead code in the analysis and report paths so unused helpers and old layout pieces are gone.
+[✅] Improved code quality so report building, status updates, and the console follow the same rules in one place.
+
+
+17-Nov-2026
+TechTivAI — crystal-clear blueprint PDF reports
+[✅] Built the HTML/CSS blueprint PDF engine in the worker with Chromium, so downloads are rendered on demand instead of the old hand-drawn pdf-lib path.
+[✅] Wired the analysis PDF download route to the worker render endpoint, with a clear error when the worker is down.
+[✅] Redesigned the blueprint PDF: branded dark cover, contents, executive summary, scorecard tables, findings cards, roadmap, services, and a what-next page.
+[✅] Matched the cover to the website theme (lime and cyan on dark), used the TechTivAI icon, Unicode fonts, and standard A4 page size.
+[✅] Fixed page breaks, top and bottom page gaps, and footer color so content no longer overlaps the footer or starts flush at the top edge.
+[✅] Aligned the portal blueprint report with the same executive-summary-first order and what-next section as the PDF.
+
+
+18-Nov-2026
+TechTivAI — branded invoices and plan packages
+[✅] Added invoice and package tables with clear numbers (like INV-2026-0001), so Billing and Admin can list every money document.
+[✅] Built one-page branded invoice and plan confirmation PDFs on the same Chromium path as the blueprint.
+[✅] A paid $5 analysis now gets a downloadable invoice on Billing, and the invoice number shows on Admin payments.
+[✅] A Solo, Pro or Agency plan now gets an invoice and a plan confirmation when it starts, renews, or changes.
+[✅] Older paid $5 charges and existing plans also get these downloads on Billing, so users do not wait for a new payment.
+[✅] Put the company name, address and billing email in env, so invoices print real issuer details (swap when legal confirms).
+[✅] Cleaned the plan card buttons so invoice download sits under Plan invoices and the card keeps plan confirmation only.
+
+
+19-Nov-2026
+TechTivAI — invoice polish and NDA / agreement research
+[✅] Improved Billing so the $5 invoice, plan invoice, and plan confirmation each have one clear download path.
+[✅] Put the UK company address and billing email on invoice PDFs so clients see real issuer details.
+[✅] Researched NDA and services-agreement templates used by SaaS and agency tools (PandaDoc, Bonsai, HoneyBook, and common mutual NDA layouts).
+[✅] Compared signing options for Phase 3: Documenso Teams (~$40/mo), self-hosted Documenso, and branded PDF first with sign-outside.
+
+
+20-Nov-2026
+TechTivAI — branded NDA and services agreements
+[✅] Added agreement tables with clear numbers (like NDA-2026-0001 and AGR-2026-0001).
+[✅] Built branded NDA and services-agreement PDFs on the same Chromium path as invoices, with offline signature lines.
+[✅] Built the Admin Agreements area so a draft can be edited, previewed, approved, and sent to the client.
+[✅] Added Agreements to the client portal so they can download the PDF, sign offline, and return it.
+[✅] Admin can upload the signed PDF when the client sends it back, and mark it received.
+[✅] Linked Create NDA / agreement from Build requests so a lead can start a document quickly.
+[✅] Used placeholder legal wording for now — a lawyer can replace it later; no paid e-sign this phase.
+
+
+23-Nov-2026
+TechTivAI — NDA, agreements, and Chromium PDF improvements
+[✅] Improved the NDA and services-agreement PDF layouts so they print cleanly on the Chromium worker with the same branded look as invoices.
+[✅] Improved the agreement send flow so the client gets a clear email and can open the document from the portal.
+[✅] Improved Admin Agreements so draft edits, PDF preview, approve, and send are easier to follow end to end.
+[✅] Improved filing of the returned signed PDF so Admin can store it and mark the agreement as received.
+[✅] Hardened the backend Chromium render path for NDA and agreement types alongside blueprint, invoice, and package PDFs.
+
+
+24-Nov-2026
+TechTivAI — full NDA / agreement content edit and PDF polish
+[✅] Gave Admin full edit access on draft NDAs and services agreements: document title, every clause (heading + body), and footer note.
+[✅] Admin can add, remove, and reorder sections so the PDF prints only what was saved — no hardcoded legal paragraphs left in the template.
+[✅] Removed the “Placeholder legal text…” banner from NDA and agreement PDFs for production use.
+[✅] Fixed signature blocks so Party A / Party B name, signature, and date stay together and no longer split across pages.
+[✅] Older drafts still open; legacy fields migrate into editable sections automatically.
+
+
+25-Nov-2026
+TechTivAI — blueprint web report UI (Crystal / audit craft)
+[✅] Redesigned `/dashboard/analyses/[id]` so the first screen shows a large blueprint score, High / Medium / Low issue counts, and a clear next step.
+[✅] Added a Top issues table with severity, category, and links into the full findings list (F-01 style IDs).
+[✅] Tightened finding detail rows and removed the duplicate “top problems” block that repeated the same issues.
+[✅] Added Quick wins and a Prioritized action plan table from existing roadmap / findings / opportunities data.
+[✅] Moved Chat, Voice, and Download PDF into compact header actions so the report leads the page instead of three large action cards.
+
+
+26-Nov-2026
+TechTivAI — Phase 4 functional specification documents (FSD)
+[✅] Added FSD tables and numbers (FSD-YYYY-####) with the same draft → approve → send → signed-received flow as agreements.
+[✅] AI drafts the first FSD from the build request, blueprint report, and consultant chat (Gemini), with a deterministic fallback if AI is down.
+[✅] Admin can fully edit purpose, roles, numbered FR requirements, screens, data model, NFRs, integrations, and lists, then preview the branded PDF.
+[✅] Linked Create FSD from Build requests; client portal `/dashboard/fsds` for download; admin can file the returned signed PDF.
+[✅] Chromium worker renders `type: "fsd"` with a scannable FR register and approval signature block.
+[✅] FSD create UX: select registered client → their project (not free-typed email); live draft progress (queued → context → AI → structure → ready) like analysis.
+
+27-Nov-2026
+TechTivAI — Phase 5 admin reports
+[✅] Added `/admin/reports` catalog (Insights nav) with eight Postgres reports: revenue, invoices, subscribers, subscriber packages, credits, blueprints, documents, pipeline.
+[✅] Each report has filters, summary totals, drill-down links, and CSV / Excel / print-PDF export via `/api/admin/reports/[slug]`.
+[✅] Revenue uses settled cash only ($5 PAID payments + ISSUED plan invoices with paidAt); currencies are not mixed.
+[✅] Fixed Analytics `activeSubscriptions` to count real ACTIVE subscriptions and linked it to the subscribers report.
+[✅] Admin report PDF uses the Chromium worker (`type: admin_report`) like invoices/FSDs — not browser print — with branded letterhead and print-safe dark text.
 

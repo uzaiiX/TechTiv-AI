@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { buildProposalPdf } from "@/lib/dashboard/build-pdf";
 import { getAnalysisForUser } from "@/lib/dashboard/analyses";
+import {
+  renderBlueprintPdfViaWorker,
+  WorkerUnavailableError,
+} from "@/lib/documents/render-blueprint-pdf";
 import { getSession } from "@/lib/session";
 
 type RouteContext = {
@@ -25,15 +28,14 @@ export async function GET(_request: Request, context: RouteContext) {
       return NextResponse.json({ error: "Analysis not found" }, { status: 404 });
     }
 
-    if (detail.status !== "DONE" || !detail.proposal) {
+    if (detail.status !== "DONE" || !detail.proposal?.reportJson) {
       return NextResponse.json(
         { error: "Proposal PDF is not ready yet" },
         { status: 409 },
       );
     }
 
-    const bytes = await buildProposalPdf(detail);
-    const filename = `techtivai-${detail.domain.replace(/[^a-z0-9.-]/gi, "_")}.pdf`;
+    const { bytes, filename } = await renderBlueprintPdfViaWorker(detail);
 
     return new NextResponse(Buffer.from(bytes), {
       status: 200,
@@ -44,6 +46,17 @@ export async function GET(_request: Request, context: RouteContext) {
       },
     });
   } catch (error) {
+    if (error instanceof WorkerUnavailableError) {
+      console.error("[api/analysis/[id]/pdf] worker unavailable:", error);
+      return NextResponse.json(
+        {
+          error:
+            "PDF service is temporarily unavailable. Start the worker and try again.",
+        },
+        { status: 503 },
+      );
+    }
+
     console.error("[api/analysis/[id]/pdf] failed:", error);
     return NextResponse.json(
       { error: "Failed to generate PDF" },

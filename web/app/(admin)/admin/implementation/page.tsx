@@ -219,6 +219,18 @@ export default async function AdminImplementationPage() {
                           Open lead
                         </Link>
                       )}
+                      <Link
+                        href={`/admin/agreements?leadId=${row.id}`}
+                        className="text-sm text-brand-cyan no-underline hover:underline"
+                      >
+                        Create NDA / agreement
+                      </Link>
+                      <Link
+                        href={`/admin/fsds?leadId=${row.id}`}
+                        className="text-sm text-brand-cyan no-underline hover:underline"
+                      >
+                        Create FSD
+                      </Link>
                       {row.user ? (
                         <div className="text-right">
                           <MessageClientButton

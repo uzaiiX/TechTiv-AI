@@ -91,6 +91,9 @@ export async function fetchResearchGate(input: {
 }): Promise<{
   status: "allow" | "email_required" | "payment_required" | "paid";
   email?: string;
+  plansOpen: boolean;
+  planSignIn: boolean;
+  creditSource: "plan" | "payment" | null;
   existingPublicReport: PublicReportLink | null;
 }> {
   const response = await fetch(`/api/consultation/${input.analysisId}/gate`, {
@@ -101,6 +104,9 @@ export async function fetchResearchGate(input: {
   const body = (await response.json()) as {
     status?: "allow" | "email_required" | "payment_required" | "paid";
     email?: string;
+    plansOpen?: boolean;
+    planSignIn?: boolean;
+    creditSource?: "plan" | "payment";
     existingPublicReport?: PublicReportLink | null;
     error?: string;
   };
@@ -110,6 +116,9 @@ export async function fetchResearchGate(input: {
   return {
     status: body.status,
     email: body.email,
+    plansOpen: body.plansOpen ?? false,
+    planSignIn: body.planSignIn ?? false,
+    creditSource: body.creditSource ?? null,
     existingPublicReport: body.existingPublicReport ?? null,
   };
 }
@@ -121,7 +130,12 @@ export async function confirmConsultation(input: {
 }): Promise<
   | { status: "queued"; analysisId: string; jobId: string }
   | { status: "email_required" }
-  | { status: "payment_required"; email: string }
+  | {
+      status: "payment_required";
+      email: string;
+      plansOpen: boolean;
+      planSignIn: boolean;
+    }
   | { status: "cached"; analysisId: string; completedAt: string; message: string }
 > {
   const response = await fetch(`/api/consultation/${input.analysisId}/confirm`, {
@@ -137,13 +151,20 @@ export async function confirmConsultation(input: {
     analysisId?: string;
     jobId?: string;
     email?: string;
+    plansOpen?: boolean;
+    planSignIn?: boolean;
     completedAt?: string;
     message?: string;
     error?: string;
   };
   if (body.status === "email_required") return { status: "email_required" };
   if (body.status === "payment_required" && body.email) {
-    return { status: "payment_required", email: body.email };
+    return {
+      status: "payment_required",
+      email: body.email,
+      plansOpen: body.plansOpen ?? false,
+      planSignIn: body.planSignIn ?? false,
+    };
   }
   if (
     body.status === "cached" &&

@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     const session = await getSession();
     const result = await submitAnalysis(parsed.data, {
       userId: session?.user.id ?? null,
+      accountEmail: session?.user.email ?? null,
     });
 
     if (result.status === "rate_limited") {

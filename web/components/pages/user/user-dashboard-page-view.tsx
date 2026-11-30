@@ -6,6 +6,7 @@ import type {
   DashboardHighlight,
   ServiceRequestItem,
 } from "@/lib/dashboard/types";
+import { resumeAnalysisHref } from "@/lib/dashboard/types";
 import { formatDate, formatDateTime } from "@/lib/format-display";
 import { getStatusLabel, leadStatusVariants } from "@/lib/leads-format";
 import {
@@ -120,17 +121,27 @@ export function UserDashboardPageView({
         <GlassPanel className="flex flex-wrap items-center justify-between gap-4 p-6">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wide text-text-muted">
-              Analysis in progress
+              {activeRun.awaitingStart ? "Waiting to start" : "Analysis in progress"}
             </p>
             <p className="mt-2 font-display text-xl font-semibold text-text-primary">
               {activeRun.domain}
             </p>
             <p className="mt-1 text-sm text-text-muted">
-              {analysisStatusLabel(activeRun.status)}
+              {activeRun.awaitingStart
+                ? "Your answers are saved. Continue to start the research."
+                : analysisStatusLabel(activeRun.status)}
             </p>
           </div>
-          <Button href={`/dashboard/analyses/${activeRun.id}`} size="sm" variant="secondary">
-            View progress
+          <Button
+            href={
+              activeRun.awaitingStart
+                ? resumeAnalysisHref(activeRun.id)
+                : `/dashboard/analyses/${activeRun.id}`
+            }
+            size="sm"
+            variant="secondary"
+          >
+            {activeRun.awaitingStart ? "Continue" : "View progress"}
           </Button>
         </GlassPanel>
       ) : null}
@@ -178,13 +189,23 @@ export function UserDashboardPageView({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <AnalysisStatusBadge status={item.status} />
+                  {item.awaitingStart ? (
+                    <span className="rounded-full bg-bg-secondary px-3 py-1 text-xs font-semibold text-text-muted">
+                      Waiting to start
+                    </span>
+                  ) : (
+                    <AnalysisStatusBadge status={item.status} />
+                  )}
                   <Button
-                    href={`/dashboard/analyses/${item.id}`}
+                    href={
+                      item.awaitingStart
+                        ? resumeAnalysisHref(item.id)
+                        : `/dashboard/analyses/${item.id}`
+                    }
                     size="sm"
                     variant="secondary"
                   >
-                    Open
+                    {item.awaitingStart ? "Continue" : "Open"}
                   </Button>
                 </div>
               </li>

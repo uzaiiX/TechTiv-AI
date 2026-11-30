@@ -75,7 +75,13 @@ export type AnalysisListItem = {
   topOpportunity: string | null;
   coverageStatus: ReportV2["coverage"]["status"] | null;
   pdfUnlocked: boolean;
+  /** The questions are saved but research has not started. The owner can continue from the portal. */
+  awaitingStart: boolean;
 };
+
+export function resumeAnalysisHref(analysisId: string): string {
+  return `/dashboard/analyze?resume=${analysisId}`;
+}
 
 export type ConsultationHistoryMessage = {
   id: string;

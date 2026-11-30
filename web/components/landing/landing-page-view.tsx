@@ -93,7 +93,7 @@ export function LandingPageView({
           <h1 className="mb-7 animate-fade-up font-display text-[clamp(2.6rem,7vw,5.5rem)] leading-[1.02] font-bold tracking-[-2px] text-text-primary [animation-delay:0.08s]">
             Discover What{" "}
             <br />
-            <span className="text-gradient-hero">AI Can Don For </span>
+            <span className="text-gradient-hero">AI Can Do For </span>
             <br />
             Your Business
           </h1>

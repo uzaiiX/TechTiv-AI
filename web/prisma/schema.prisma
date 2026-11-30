@@ -151,6 +151,8 @@ model Lead {
   analyses               Analysis[]
   conversations          Conversation[]
   payments               Payment[]
+  agreementDocuments     AgreementDocument[]
+  fsdDocuments           FsdDocument[]
 
   @@index([email])
   @@index([status])
@@ -492,11 +494,85 @@ model AdminEventLog {
 // ─── Blueprint payments (admin can turn the charge on or off) ──────────────
 
 model BillingSetting {
-  id              String   @id @default("default")
-  paymentsEnabled Boolean  @default(false)
-  updatedAt       DateTime @updatedAt
+  id                   String   @id @default("default")
+  paymentsEnabled      Boolean  @default(false)
+  /** Separate switch: shows and sells the monthly and yearly plans. */
+  subscriptionsEnabled Boolean  @default(false)
+  updatedAt            DateTime @updatedAt
 
   @@map("billing_setting")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  INCOMPLETE
+}
+
+enum SubscriptionInterval {
+  MONTH
+  YEAR
+}
+
+/// One self-serve plan (Solo, Pro, Agency). Stripe is the source of truth for status and dates.
+model Subscription {
+  id                   String               @id @default(cuid())
+  email                String
+  userId               String?
+  /// Plan key from lib/billing/plans.ts: solo, pro or agency.
+  plan                 String
+  interval             SubscriptionInterval
+  status               SubscriptionStatus   @default(INCOMPLETE)
+  stripeCustomerId     String
+  stripeSubscriptionId String               @unique
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean              @default(false)
+  /// Credits given for the current period.
+  creditsGranted       Int                  @default(0)
+  /// Credits still unspent. Changed only together with a CreditLedger row.
+  creditsRemaining     Int                  @default(0)
+  /// Yearly plans are billed once but refill every month. Next refill time; null on monthly plans.
+  creditsResetAt       DateTime?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  ledger           CreditLedger[]
+  billingDocuments BillingDocument[]
+
+  @@index([email, status])
+  @@index([stripeCustomerId])
+  @@map("subscription")
+}
+
+enum CreditLedgerReason {
+  PLAN_GRANT
+  PLAN_CHANGE
+  ANALYSIS_USED
+  ANALYSIS_REFUND
+  EXPIRED
+  ADMIN_ADJUST
+}
+
+/// Append-only record of every plan credit given or spent.
+model CreditLedger {
+  id              String             @id @default(cuid())
+  subscriptionId  String
+  subscription    Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  email           String
+  delta           Int
+  balanceAfter    Int
+  reason          CreditLedgerReason
+  analysisId      String?
+  stripeInvoiceId String?
+  note            String?
+  createdAt       DateTime           @default(now())
+
+  @@unique([stripeInvoiceId, reason])
+  @@index([subscriptionId, createdAt])
+  @@index([analysisId])
+  @@map("credit_ledger")
 }
 
 enum PaymentStatus {
@@ -525,11 +601,158 @@ model Payment {
   refundedAt              DateTime?
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
+  billingDocuments        BillingDocument[]
 
   @@index([email, status, consumedAt])
   @@index([analysisId])
   @@index([createdAt])
   @@map("payment")
+}
+
+enum BillingDocumentKind {
+  INVOICE
+  PACKAGE
+}
+
+enum BillingDocumentStatus {
+  ISSUED
+  VOID
+}
+
+/// Branded invoice or subscriber package confirmation. PDF is rendered on demand.
+model BillingDocument {
+  id                   String                @id @default(cuid())
+  /// Human number, e.g. INV-2026-0001 or PKG-2026-0001.
+  number               String                @unique
+  kind                 BillingDocumentKind
+  status               BillingDocumentStatus @default(ISSUED)
+  email                String
+  userId               String?
+  currency             String                @default("usd")
+  /// Amount paid / package price in cents. Packages may mirror the plan price.
+  amountCents          Int                   @default(0)
+  taxCents             Int                   @default(0)
+  subtotalCents        Int                   @default(0)
+  /// Line items: [{ description, quantity, unitAmountCents, amountCents }]
+  lineItems            Json
+  /// Frozen payload extras for PDF (plan features, payment method, memo, etc.)
+  meta                 Json?
+  periodStart          DateTime?
+  periodEnd            DateTime?
+  paidAt               DateTime?
+  issuedAt             DateTime              @default(now())
+  paymentId             String?
+  payment               Payment?              @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  subscriptionId        String?
+  subscription          Subscription?         @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  stripeInvoiceId       String?
+  stripePaymentIntentId String?
+  analysisId            String?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  @@unique([stripeInvoiceId, kind])
+  @@unique([paymentId, kind])
+  @@index([email, kind, issuedAt])
+  @@index([subscriptionId, kind, issuedAt])
+  @@map("billing_document")
+}
+
+/// Yearly counters for INV/PKG/NDA/AGR/FSD-YYYY-####.
+model DocumentSequence {
+  id         String @id @default(cuid())
+  /// INV, PKG, NDA, AGR, or FSD
+  prefix     String
+  year       Int
+  nextNumber Int    @default(1)
+
+  @@unique([prefix, year])
+  @@map("document_sequence")
+}
+
+enum AgreementDocumentKind {
+  NDA
+  AGREEMENT
+}
+
+enum AgreementDocumentStatus {
+  DRAFT
+  APPROVED
+  SENT
+  SIGNED_RECEIVED
+  VOID
+}
+
+/// Branded NDA or services agreement. Unsigned PDF is rendered on demand; signed copy may be uploaded.
+model AgreementDocument {
+  id              String                  @id @default(cuid())
+  /// Human number, e.g. NDA-2026-0001 or AGR-2026-0001.
+  number          String                  @unique
+  kind            AgreementDocumentKind
+  status          AgreementDocumentStatus @default(DRAFT)
+  email           String
+  userId          String?
+  leadId          String?
+  lead            Lead?                   @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  analysisId      String?
+  partyName       String
+  partyEmail      String
+  partyAddress    String?
+  /// Frozen / editable payload for PDF (purpose, term, scope, fees, features, etc.)
+  fields          Json
+  adminNotes      String?
+  approvedAt      DateTime?
+  approvedBy      String?
+  sentAt          DateTime?
+  /// Relative key or path for the returned signed PDF.
+  signedPdfKey    String?
+  issuedAt        DateTime                @default(now())
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  @@index([email, kind, status, issuedAt])
+  @@index([leadId])
+  @@index([status, issuedAt])
+  @@map("agreement_document")
+}
+
+enum FsdDocumentStatus {
+  DRAFT
+  APPROVED
+  SENT
+  SIGNED_RECEIVED
+  VOID
+}
+
+/// Functional specification. Unsigned PDF is rendered on demand; signed copy may be uploaded.
+model FsdDocument {
+  id              String            @id @default(cuid())
+  /// Human number, e.g. FSD-2026-0001.
+  number          String            @unique
+  status          FsdDocumentStatus @default(DRAFT)
+  email           String
+  userId          String?
+  leadId          String?
+  lead            Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  analysisId      String?
+  partyName       String
+  partyEmail      String
+  partyAddress    String?
+  /// Structured FSD payload (purpose, FR requirements, screens, data model, etc.)
+  fields          Json
+  adminNotes      String?
+  approvedAt      DateTime?
+  approvedBy      String?
+  sentAt          DateTime?
+  signedPdfKey    String?
+  issuedAt        DateTime          @default(now())
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([email, status, issuedAt])
+  @@index([leadId])
+  @@index([status, issuedAt])
+  @@map("fsd_document")
 }
 
 model StripeEvent {

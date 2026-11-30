@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -213,7 +214,9 @@ export function ContactPageView() {
           </div>
 
           <GlassPanel variant="elevated" className="p-6 sm:p-8">
-            <ContactForm />
+            <Suspense fallback={null}>
+              <ContactForm />
+            </Suspense>
           </GlassPanel>
         </div>
       </SectionWrapper>

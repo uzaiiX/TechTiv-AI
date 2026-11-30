@@ -10,7 +10,7 @@ todos:
     status: pending
   - id: checkout-webhook
     content: Hosted Checkout starts only when the free limit is hit. The webhook marks the credit paid, then submitAnalysis may enqueue
-    status: pending
+    status: completed
   - id: close-free-holes
     content: Count the free run by email, not by a browser token. The same website inside 90 days reopens the existing report and is not charged again
     status: pending

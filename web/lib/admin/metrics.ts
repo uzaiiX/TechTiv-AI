@@ -132,6 +132,7 @@ export async function getAdminOverviewMetrics(): Promise<AdminOverviewMetrics> {
 
   let paidBlueprints = 0;
   let blueprintRevenueUSD = 0;
+  let activeSubscriptions = 0;
   try {
     const paid = await prisma.payment.findMany({
       where: { status: "PAID" },
@@ -142,6 +143,14 @@ export async function getAdminOverviewMetrics(): Promise<AdminOverviewMetrics> {
       paid.reduce((sum, row) => sum + row.amountCents, 0) / 100;
   } catch (error) {
     console.error("[metrics] payment totals skipped:", error);
+  }
+
+  try {
+    activeSubscriptions = await prisma.subscription.count({
+      where: { status: "ACTIVE" },
+    });
+  } catch (error) {
+    console.error("[metrics] subscription count skipped:", error);
   }
 
   const analysesByStatus = {
@@ -196,7 +205,7 @@ export async function getAdminOverviewMetrics(): Promise<AdminOverviewMetrics> {
     serviceOpportunities,
     paidBlueprints,
     blueprintRevenueUSD,
-    activeSubscriptions: 0,
+    activeSubscriptions,
     voiceCalls,
     aiChatSessions,
     analysesByStatus,

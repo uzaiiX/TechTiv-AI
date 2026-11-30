@@ -4,7 +4,7 @@ import { isPendingGuestEmail, verifyGuestAccess } from "@/lib/analysis/guest";
 import { enqueueAnalysis } from "@/lib/analysis/queue";
 import { consultationAccessSchema } from "@/lib/consultation/schema";
 import { writeAnalysisActivity } from "@/lib/analysis/activities";
-import { consumeCredit, releaseCredit } from "@/lib/billing/gate";
+import { claimCredit, creditFromGate, giveBackCredit } from "@/lib/billing/gate";
 import { prepareResearchGate } from "@/lib/consultation/research-gate";
 
 type Context = { params: Promise<{ id: string }> };
@@ -62,22 +62,27 @@ export async function POST(request: Request, context: Context) {
     return NextResponse.json({
       status: "payment_required",
       email: prepared.gate.email,
+      plansOpen: prepared.plansOpen,
+      planSignIn: prepared.gate.planSignIn ?? false,
       ...body,
     });
   }
-  if (prepared.gate.status === "use_credit") {
-    const claimed = await consumeCredit(prepared.gate.paymentId, id);
+  const credit = creditFromGate(prepared.gate);
+  if (credit) {
+    const claimed = await claimCredit(credit, id);
     if (!claimed) {
       return NextResponse.json({
         status: "payment_required",
         email: prepared.email,
+        plansOpen: prepared.plansOpen,
+        planSignIn: false,
         ...body,
       });
     }
     try {
       return await startResearch(id, analysis.domain);
     } catch (error) {
-      await releaseCredit(prepared.gate.paymentId);
+      await giveBackCredit(credit, id);
       console.error("[consultation/confirm]", error);
       return NextResponse.json(
         {

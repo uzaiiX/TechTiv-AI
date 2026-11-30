@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
+import { issuePaymentInvoice } from "@/lib/billing/billing-documents";
 import { prisma } from "@/lib/prisma";
 import { sendPaymentReceivedEmail } from "@/lib/email/send";
 import { appBaseUrl, getStripe } from "@/lib/billing/stripe";
+import { handleInvoicePaid, syncSubscription } from "@/lib/billing/subscriptions";
 
 export async function rememberStripeEvent(
   event: Stripe.Event,
@@ -22,7 +24,51 @@ export async function rememberStripeEvent(
   }
 }
 
+async function applySubscriptionEvent(event: Stripe.Event): Promise<boolean> {
+  const stripe = getStripe();
+  if (!stripe) return false;
+
+  if (
+    event.type === "customer.subscription.created" ||
+    event.type === "customer.subscription.updated" ||
+    event.type === "customer.subscription.deleted"
+  ) {
+    await syncSubscription(stripe, event.data.object as Stripe.Subscription);
+    return true;
+  }
+
+  if (event.type === "invoice.paid") {
+    await handleInvoicePaid(stripe, event.data.object as Stripe.Invoice);
+    return true;
+  }
+
+  if (event.type === "invoice.payment_failed") {
+    const invoice = event.data.object as Stripe.Invoice;
+    const ref = invoice.parent?.subscription_details?.subscription;
+    const subscriptionId = typeof ref === "string" ? ref : ref?.id;
+    if (subscriptionId) {
+      await syncSubscription(stripe, await stripe.subscriptions.retrieve(subscriptionId));
+    }
+    return true;
+  }
+
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    if (session.mode !== "subscription") return false;
+    const ref = session.subscription;
+    const subscriptionId = typeof ref === "string" ? ref : ref?.id;
+    if (subscriptionId) {
+      await syncSubscription(stripe, await stripe.subscriptions.retrieve(subscriptionId));
+    }
+    return true;
+  }
+
+  return false;
+}
+
 export async function applyStripeEvent(event: Stripe.Event): Promise<void> {
+  if (await applySubscriptionEvent(event)) return;
+
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     if (session.payment_status !== "paid") return;
@@ -40,6 +86,7 @@ export async function applyStripeEvent(event: Stripe.Event): Promise<void> {
         ? session.payment_intent
         : null;
 
+    const paidAt = new Date();
     const updated = await prisma.payment.updateMany({
       where: { id: paymentId, status: "PENDING" },
       data: {
@@ -48,26 +95,49 @@ export async function applyStripeEvent(event: Stripe.Event): Promise<void> {
         email: email || undefined,
         stripeCustomerId: customerId,
         stripePaymentIntentId: paymentIntentId,
-        paidAt: new Date(),
+        paidAt,
       },
     });
 
-    if (updated.count === 1 && email) {
-      const returnPath =
-        session.metadata?.returnPath === "/dashboard/analyze" ||
-        session.metadata?.returnPath === "/dashboard/billing"
-          ? session.metadata.returnPath
-          : "/analyze";
-      const analysisId = session.metadata?.analysisId;
-      try {
-        await sendPaymentReceivedEmail({
-          to: email,
-          continueUrl: `${appBaseUrl()}${returnPath}?payment=success${
-            analysisId ? `&analysisId=${analysisId}` : ""
-          }`,
-        });
-      } catch (error) {
-        console.error("[billing] payment email failed:", error);
+    if (updated.count === 1) {
+      const payment = await prisma.payment.findUnique({
+        where: { id: paymentId },
+        include: { analysis: { select: { domain: true } } },
+      });
+      if (payment) {
+        try {
+          await issuePaymentInvoice({
+            id: payment.id,
+            email: payment.email,
+            amountCents: payment.amountCents,
+            currency: payment.currency,
+            paidAt: payment.paidAt,
+            stripePaymentIntentId: payment.stripePaymentIntentId,
+            analysisId: payment.analysisId,
+            analysisDomain: payment.analysis?.domain ?? null,
+          });
+        } catch (error) {
+          console.error("[billing] invoice issue failed:", error);
+        }
+      }
+
+      if (email) {
+        const returnPath =
+          session.metadata?.returnPath === "/dashboard/analyze" ||
+          session.metadata?.returnPath === "/dashboard/billing"
+            ? session.metadata.returnPath
+            : "/analyze";
+        const analysisId = session.metadata?.analysisId;
+        try {
+          await sendPaymentReceivedEmail({
+            to: email,
+            continueUrl: `${appBaseUrl()}${returnPath}?payment=success${
+              analysisId ? `&analysisId=${analysisId}` : ""
+            }`,
+          });
+        } catch (error) {
+          console.error("[billing] payment email failed:", error);
+        }
       }
     }
     return;
@@ -128,6 +198,12 @@ export async function handleStripeWebhook(request: Request): Promise<NextRespons
     return NextResponse.json({ received: true, duplicate: true });
   }
 
-  await applyStripeEvent(event);
+  try {
+    await applyStripeEvent(event);
+  } catch (error) {
+    // Forget the event so Stripe's retry is applied instead of skipped as a duplicate.
+    await prisma.stripeEvent.delete({ where: { id: event.id } }).catch(() => undefined);
+    throw error;
+  }
   return NextResponse.json({ received: true });
 }

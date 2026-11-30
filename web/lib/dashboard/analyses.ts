@@ -130,6 +130,13 @@ export async function listAnalysesForUser(
           reportJson: true,
         },
       },
+      _count: { select: { runs: true, consultation: true } },
+      // Written when the customer presses Start research.
+      activities: {
+        where: { message: { startsWith: "Brief confirmed" } },
+        select: { id: true },
+        take: 1,
+      },
     },
   });
 
@@ -154,6 +161,11 @@ export async function listAnalysesForUser(
       coverageStatus: summary.coverageStatus,
       // Phase 2 Stripe entitlement will replace this default.
       pdfUnlocked: row.status === "DONE",
+      awaitingStart:
+        row.status === "QUEUED" &&
+        row._count.runs === 0 &&
+        row._count.consultation > 0 &&
+        row.activities.length === 0,
     };
   });
 }

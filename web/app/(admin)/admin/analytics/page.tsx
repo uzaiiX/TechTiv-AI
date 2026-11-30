@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminPageHeader } from "@/components/pages/admin/admin-page-header";
 import { GlassPanel } from "@/components/ui/glass-panel";
 import { getAdminOverviewMetrics } from "@/lib/admin/metrics";
@@ -25,9 +26,17 @@ export default async function AdminAnalyticsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        label="Settings"
+        label="Insights"
         title="Analytics"
         description="From signed-in people to finished blueprints, consultant chats, and build requests."
+        action={
+          <Link
+            href="/admin/reports"
+            className="text-sm text-brand-cyan no-underline hover:underline"
+          >
+            Open reports
+          </Link>
+        }
       />
 
       <GlassPanel className="p-6">
@@ -73,7 +82,14 @@ export default async function AdminAnalyticsPage() {
           <p className="mt-2 font-display text-2xl font-semibold text-text-primary">
             {metrics.activeSubscriptions}
           </p>
-          <p className="mt-1 text-xs text-text-muted">Billing is off</p>
+          <p className="mt-1 text-xs text-text-muted">
+            <Link
+              href="/admin/reports/subscribers"
+              className="text-brand-cyan no-underline hover:underline"
+            >
+              View subscribers report
+            </Link>
+          </p>
         </GlassPanel>
         <GlassPanel className="p-5">
           <p className="text-xs uppercase tracking-wide text-text-muted">

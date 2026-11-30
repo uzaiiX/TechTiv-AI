@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import {
   formIndustryOptions,
   formInterestOptions,
 } from "@/lib/contact-page-data";
+import { getConsultantPlan } from "@/lib/consultant-plans";
 import { submitLead } from "@/lib/leads-client";
 import { cn } from "@/lib/utils";
 
@@ -39,8 +41,21 @@ const initialForm: FormState = {
 const selectClassName =
   "h-11 w-full rounded-xl border border-glass-border bg-bg-secondary/80 px-4 text-sm text-text-primary backdrop-blur-sm transition-colors focus:border-accent-cyan/50 focus:outline-none focus:ring-2 focus:ring-accent-cyan/20";
 
+function startingForm(planId: string | null): FormState {
+  const plan = getConsultantPlan(planId);
+  if (!plan) return initialForm;
+  return {
+    ...initialForm,
+    interest: "pricing",
+    message: `I would like to talk about the ${plan.name} plan (${
+      plan.track === "agents" ? "managed AI agents" : "done-for-you automation"
+    }).\n\n`,
+  };
+}
+
 export function ContactForm() {
-  const [form, setForm] = useState<FormState>(initialForm);
+  const planId = useSearchParams().get("plan");
+  const [form, setForm] = useState<FormState>(() => startingForm(planId));
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -6,7 +6,13 @@ import {
 } from "@/lib/analysis/normalize-domain";
 import { checkRateLimit, checkGuestRateLimit } from "@/lib/analysis/rate-limit";
 import { arePaymentsEnabled } from "@/lib/billing/settings";
-import { consumeCredit, gatePipelineStart, releaseCredit } from "@/lib/billing/gate";
+import {
+  claimCredit,
+  creditFromGate,
+  gatePipelineStart,
+  giveBackCredit,
+  type ClaimedCredit,
+} from "@/lib/billing/gate";
 import type { CreateAnalysisInput } from "@/lib/analysis/schema";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import {
@@ -209,7 +215,7 @@ async function findOrCreateLead(
 
 export async function submitAnalysis(
   input: CreateAnalysisInput,
-  options?: { userId?: string | null },
+  options?: { userId?: string | null; accountEmail?: string | null },
 ): Promise<AnalysisSubmissionResult> {
   const normalizedDomain = resolveAnalysisDomain(input);
   const userId = options?.userId ?? null;
@@ -247,10 +253,16 @@ export async function submitAnalysis(
   }
 
   const paymentsOn = await arePaymentsEnabled();
-  let creditId: string | null = null;
+  let credit: ClaimedCredit | null = null;
 
   if (paymentsOn) {
-    const gate = await gatePipelineStart({ email: input.email });
+    const accountEmail = options?.accountEmail?.trim().toLowerCase() ?? "";
+    const gate = await gatePipelineStart({
+      email: input.email,
+      planCreditAllowed:
+        Boolean(accountEmail) &&
+        accountEmail === (input.email?.trim().toLowerCase() ?? ""),
+    });
     if (gate.status === "email_required") {
       return {
         status: "email_required",
@@ -265,9 +277,7 @@ export async function submitAnalysis(
           "Your first blueprint is free. This next website needs a payment before we start.",
       };
     }
-    if (gate.status === "use_credit") {
-      creditId = gate.paymentId;
-    }
+    credit = creditFromGate(gate);
   } else if (input.email?.trim()) {
     const rateLimit = await checkRateLimit(input.email);
     if (!rateLimit.allowed) {
@@ -331,8 +341,8 @@ export async function submitAnalysis(
     },
   });
 
-  if (creditId) {
-    const claimed = await consumeCredit(creditId, analysis.id);
+  if (credit) {
+    const claimed = await claimCredit(credit, analysis.id);
     if (!claimed) {
       await prisma.analysis.update({
         where: { id: analysis.id },
@@ -362,7 +372,7 @@ export async function submitAnalysis(
         : "Analysis started. Add your email during processing to receive the full report.",
     };
   } catch (error) {
-    if (creditId) await releaseCredit(creditId);
+    if (credit) await giveBackCredit(credit, analysis.id);
     throw error;
   }
 }

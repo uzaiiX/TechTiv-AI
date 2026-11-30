@@ -34,6 +34,7 @@ export function AgentConsultation({
   accountEmail = null,
   returnPath = "/analyze",
   paymentReceived = false,
+  planPending = false,
 }: {
   restoredSession?: Session | null;
   onSession: (session: Session) => void;
@@ -42,6 +43,8 @@ export function AgentConsultation({
   accountEmail?: string | null;
   returnPath?: string;
   paymentReceived?: boolean;
+  /** The customer just paid for a plan and we are waiting for Stripe to confirm it. */
+  planPending?: boolean;
 }) {
   const [session, setSession] = useState<Session | null>(
     restoredSession ?? null,
@@ -59,6 +62,12 @@ export function AgentConsultation({
   );
   const [billingEmail, setBillingEmail] = useState("");
   const [publicReport, setPublicReport] = useState<PublicReportLink | null>(null);
+  const [gateInfo, setGateInfo] = useState<{
+    plansOpen: boolean;
+    planSignIn: boolean;
+    creditSource: "plan" | "payment" | null;
+  }>({ plansOpen: false, planSignIn: false, creditSource: null });
+  const [openedPlans, setOpenedPlans] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const awaitingAfterAssistantIdRef = useRef<string | null>(null);
   const sendingRef = useRef(false);
@@ -99,6 +108,11 @@ export function AgentConsultation({
       .then((result) => {
         if (cancelled) return;
         setPublicReport(result.existingPublicReport);
+        setGateInfo({
+          plansOpen: result.plansOpen,
+          planSignIn: result.planSignIn,
+          creditSource: result.creditSource,
+        });
         if (paymentReceived || result.status === "paid") {
           setGate("paid");
           return;
@@ -120,6 +134,41 @@ export function AgentConsultation({
       cancelled = true;
     };
   }, [session, waiting, latestQuestion?.complete, accountEmail, paymentReceived]);
+
+  // The pay screen can be waiting while the customer buys a plan in another tab,
+  // or while Stripe confirms a plan they just paid for. Check again so the
+  // screen moves on by itself.
+  useEffect(() => {
+    if (!session || gate !== "pay" || waiting) return;
+    let cancelled = false;
+    const recheck = () => {
+      if (document.visibilityState === "hidden") return;
+      void fetchResearchGate({
+        analysisId: session.analysisId,
+        guestAccessToken: session.guestAccessToken,
+      })
+        .then((result) => {
+          if (cancelled) return;
+          setGateInfo({
+            plansOpen: result.plansOpen,
+            planSignIn: result.planSignIn,
+            creditSource: result.creditSource,
+          });
+          if (result.status === "paid") setGate("paid");
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener("focus", recheck);
+    document.addEventListener("visibilitychange", recheck);
+    const timer =
+      planPending || openedPlans ? window.setInterval(recheck, 4000) : null;
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", recheck);
+      document.removeEventListener("visibilitychange", recheck);
+      if (timer) window.clearInterval(timer);
+    };
+  }, [session, gate, waiting, planPending, openedPlans]);
 
   useEffect(() => {
     if (!session || !waiting) return;
@@ -272,6 +321,11 @@ export function AgentConsultation({
         return;
       }
       if (result.status === "payment_required") {
+        setGateInfo((current) => ({
+          ...current,
+          plansOpen: result.plansOpen,
+          planSignIn: result.planSignIn,
+        }));
         setGate("pay");
         setWaiting(false);
         return;
@@ -425,9 +479,13 @@ export function AgentConsultation({
               <p className="text-lg font-medium text-text-primary">Brief ready</p>
               <p className="mt-1 text-base text-text-muted">
                 {gate === "paid"
-                  ? "Payment received. Your answers are saved. Start the research now."
+                  ? gateInfo.creditSource === "plan"
+                    ? "This analysis uses one blueprint from your plan. Your answers are saved. Start the research now."
+                    : "Payment received. Your answers are saved. Start the research now."
                   : gate === "pay"
-                    ? "Your questions are done. This next research starts after you pay $5."
+                    ? planPending
+                      ? "Your plan is being set up. This takes a moment, and the research can start as soon as it is ready."
+                      : "Your questions are done. This research starts after payment. Pay once for this analysis, or choose a plan."
                     : "I’ll now verify the evidence, compare the market, and build your action plan."}
               </p>
               {publicReport ? (
@@ -469,9 +527,46 @@ export function AgentConsultation({
                   <Button type="submit">Continue</Button>
                 </form>
               ) : gate === "pay" ? (
-                <Button type="button" className="mt-4" onClick={() => void pay()}>
-                  Pay $5 to start research
-                </Button>
+                <div className="mt-4 space-y-3">
+                  {gateInfo.planSignIn ? (
+                    <p className="rounded-xl border border-brand-cyan/30 bg-brand-cyan/10 p-3 text-sm text-text-primary">
+                      You have a plan on this email.{" "}
+                      <a
+                        href={`/login?callbackUrl=${encodeURIComponent(
+                          `/dashboard/analyze?resume=${session.analysisId}`,
+                        )}`}
+                        className="font-medium text-brand-cyan"
+                      >
+                        Sign in to use it
+                      </a>{" "}
+                      for this analysis.
+                    </p>
+                  ) : null}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <Button type="button" onClick={() => void pay()}>
+                      Pay $5 for this one analysis
+                    </Button>
+                    {gateInfo.plansOpen ? (
+                      <a
+                        href={`/pricing?analysisId=${encodeURIComponent(
+                          session.analysisId,
+                        )}&token=${encodeURIComponent(session.guestAccessToken)}#plans`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setOpenedPlans(true)}
+                        className="inline-flex h-10 items-center justify-center rounded-xl border border-accent-cyan/40 px-5 text-sm font-medium text-accent-cyan transition-colors hover:bg-accent-cyan/10"
+                      >
+                        Or get a monthly or yearly plan
+                      </a>
+                    ) : null}
+                  </div>
+                  {gateInfo.plansOpen ? (
+                    <p className="text-xs text-text-muted">
+                      Plans open in a new tab. Your answers stay saved here. If you
+                      close this page, start the analysis from your portal.
+                    </p>
+                  ) : null}
+                </div>
               ) : (
                 <Button type="button" className="mt-4" onClick={() => void confirm()}>
                   {gate === "paid" ? "Start analysis now" : "Start research"}{" "}

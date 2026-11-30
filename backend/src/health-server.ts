@@ -1,4 +1,11 @@
-import { createServer, type Server } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from "node:http";
+import { ZodError } from "zod";
+import { renderDocumentPdf } from "./documents/render.js";
 
 export type WorkerHealthState = {
   status: "starting" | "ready" | "error";
@@ -14,56 +21,34 @@ function isWakeAuthorized(
   return authorization === `Bearer ${secret}`;
 }
 
+async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) {
+    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+  }
+  const raw = Buffer.concat(chunks).toString("utf8");
+  if (!raw.trim()) return null;
+  return JSON.parse(raw) as unknown;
+}
+
+function sendJson(
+  response: ServerResponse,
+  status: number,
+  body: Record<string, unknown>,
+): void {
+  response.writeHead(status, {
+    "content-type": "application/json",
+    "cache-control": "no-store",
+  });
+  response.end(JSON.stringify(body));
+}
+
 export function startHealthServer(state: WorkerHealthState): Server {
   const port = Number(process.env.PORT ?? 8080);
   const wakeSecret = process.env.WORKER_WAKE_SECRET?.trim();
 
   const server = createServer((request, response) => {
-    const url = new URL(request.url ?? "/", "http://worker.local");
-
-    if (request.method === "GET" && url.pathname === "/health") {
-      const healthy = state.status === "ready";
-      response.writeHead(healthy ? 200 : 503, {
-        "content-type": "application/json",
-        "cache-control": "no-store",
-      });
-      response.end(
-        JSON.stringify({
-          service: "techtivai-worker",
-          ...state,
-          uptimeSeconds: Math.round(process.uptime()),
-        }),
-      );
-      return;
-    }
-
-    if (request.method === "POST" && url.pathname === "/wake") {
-      if (
-        !isWakeAuthorized(
-          request.headers.authorization,
-          wakeSecret || undefined,
-        )
-      ) {
-        response.writeHead(401, { "content-type": "application/json" });
-        response.end(JSON.stringify({ error: "Unauthorized" }));
-        return;
-      }
-
-      response.writeHead(202, {
-        "content-type": "application/json",
-        "cache-control": "no-store",
-      });
-      response.end(
-        JSON.stringify({
-          accepted: true,
-          workerStatus: state.status,
-        }),
-      );
-      return;
-    }
-
-    response.writeHead(404, { "content-type": "application/json" });
-    response.end(JSON.stringify({ error: "Not found" }));
+    void handleRequest(request, response, state, wakeSecret);
   });
 
   server.listen(port, "0.0.0.0", () => {
@@ -71,4 +56,85 @@ export function startHealthServer(state: WorkerHealthState): Server {
   });
 
   return server;
+}
+
+async function handleRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  state: WorkerHealthState,
+  wakeSecret: string | undefined,
+): Promise<void> {
+  const url = new URL(request.url ?? "/", "http://worker.local");
+
+  try {
+    if (request.method === "GET" && url.pathname === "/health") {
+      const healthy = state.status === "ready";
+      sendJson(response, healthy ? 200 : 503, {
+        service: "techtivai-worker",
+        ...state,
+        uptimeSeconds: Math.round(process.uptime()),
+      });
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/wake") {
+      if (!isWakeAuthorized(request.headers.authorization, wakeSecret)) {
+        sendJson(response, 401, { error: "Unauthorized" });
+        return;
+      }
+
+      sendJson(response, 202, {
+        accepted: true,
+        workerStatus: state.status,
+      });
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/render-pdf") {
+      if (!isWakeAuthorized(request.headers.authorization, wakeSecret)) {
+        sendJson(response, 401, { error: "Unauthorized" });
+        return;
+      }
+
+      if (state.status !== "ready") {
+        sendJson(response, 503, {
+          error: "Worker is not ready to render PDFs yet",
+          workerStatus: state.status,
+        });
+        return;
+      }
+
+      const body = await readJsonBody(request);
+      const { bytes, filename } = await renderDocumentPdf(body);
+
+      response.writeHead(200, {
+        "content-type": "application/pdf",
+        "content-disposition": `attachment; filename="${filename}"`,
+        "content-length": bytes.length,
+        "cache-control": "private, no-store",
+      });
+      response.end(bytes);
+      return;
+    }
+
+    sendJson(response, 404, { error: "Not found" });
+  } catch (error) {
+    if (error instanceof ZodError) {
+      sendJson(response, 400, {
+        error: "Invalid render request",
+        details: error.flatten(),
+      });
+      return;
+    }
+
+    if (error instanceof SyntaxError) {
+      sendJson(response, 400, { error: "Invalid JSON body" });
+      return;
+    }
+
+    console.error("[worker] /render-pdf failed:", error);
+    sendJson(response, 500, {
+      error: error instanceof Error ? error.message : "Failed to render PDF",
+    });
+  }
 }

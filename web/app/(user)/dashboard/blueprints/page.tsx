@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listAnalysesForUser } from "@/lib/dashboard/analyses";
+import { resumeAnalysisHref } from "@/lib/dashboard/types";
 import { formatDateTime } from "@/lib/format-display";
 import { requireUserSession } from "@/lib/session";
 import { AnalysisStatusBadge } from "@/components/pages/admin/analysis-status-badge";
@@ -69,9 +70,22 @@ export default async function UserBlueprintsPage() {
                   ) : null}
                 </div>
                 <div className="flex items-center gap-2">
-                  <AnalysisStatusBadge status={item.status} />
-                  <Button href={`/dashboard/analyses/${item.id}`} size="sm">
-                    Open
+                  {item.awaitingStart ? (
+                    <span className="rounded-full bg-bg-secondary px-3 py-1 text-xs font-semibold text-text-muted">
+                      Waiting to start
+                    </span>
+                  ) : (
+                    <AnalysisStatusBadge status={item.status} />
+                  )}
+                  <Button
+                    href={
+                      item.awaitingStart
+                        ? resumeAnalysisHref(item.id)
+                        : `/dashboard/analyses/${item.id}`
+                    }
+                    size="sm"
+                  >
+                    {item.awaitingStart ? "Continue" : "Open"}
                   </Button>
                 </div>
               </GlassPanel>

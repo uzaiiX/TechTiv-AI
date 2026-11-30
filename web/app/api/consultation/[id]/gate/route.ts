@@ -33,6 +33,8 @@ export async function POST(request: Request, context: Context) {
     return NextResponse.json({
       status: "payment_required",
       email: prepared.gate.email,
+      plansOpen: prepared.plansOpen,
+      planSignIn: prepared.gate.planSignIn ?? false,
       existingPublicReport: prepared.existingPublicReport,
     });
   }
@@ -45,6 +47,14 @@ export async function POST(request: Request, context: Context) {
   if (prepared.gate.status === "use_credit") {
     return NextResponse.json({
       status: "paid",
+      creditSource: "payment",
+      existingPublicReport: prepared.existingPublicReport,
+    });
+  }
+  if (prepared.gate.status === "use_plan_credit") {
+    return NextResponse.json({
+      status: "paid",
+      creditSource: "plan",
       existingPublicReport: prepared.existingPublicReport,
     });
   }

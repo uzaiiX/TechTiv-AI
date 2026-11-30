@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { AdminPaymentsManager } from "@/components/pages/admin/admin-payments-manager";
-import { arePaymentsEnabled, stripeIsConfigured } from "@/lib/billing/settings";
+import {
+  readBillingSwitches,
+  stripeIsConfigured,
+  stripePlansConfigured,
+} from "@/lib/billing/settings";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -9,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPaymentsPage() {
-  const paymentsEnabled = await arePaymentsEnabled();
+  const switches = await readBillingSwitches();
   let payments: Array<{
     id: string;
     email: string;
@@ -20,6 +24,7 @@ export default async function AdminPaymentsPage() {
     paidAt: Date | null;
     consumedAt: Date | null;
     analysis: { domain: string } | null;
+    billingDocuments: Array<{ id: string; number: string }>;
   }> = [];
 
   try {
@@ -36,16 +41,48 @@ export default async function AdminPaymentsPage() {
         paidAt: true,
         consumedAt: true,
         analysis: { select: { domain: true } },
+        billingDocuments: {
+          where: { kind: "INVOICE" },
+          select: { id: true, number: true },
+          take: 1,
+        },
       },
     });
   } catch (error) {
     console.error("[admin/payments] list failed:", error);
   }
 
+  const subscriptions = await prisma.subscription
+    .findMany({
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        email: true,
+        plan: true,
+        interval: true,
+        status: true,
+        creditsRemaining: true,
+        creditsGranted: true,
+        currentPeriodEnd: true,
+        cancelAtPeriodEnd: true,
+      },
+    })
+    .catch((error: unknown) => {
+      console.error("[admin/payments] subscriptions failed:", error);
+      return [];
+    });
+
   return (
     <AdminPaymentsManager
-      initialEnabled={paymentsEnabled}
+      initialEnabled={switches.paymentsEnabled}
+      initialPlansEnabled={switches.subscriptionsEnabled}
       stripeConfigured={stripeIsConfigured()}
+      stripePlansConfigured={stripePlansConfigured()}
+      subscriptions={subscriptions.map((row) => ({
+        ...row,
+        currentPeriodEnd: row.currentPeriodEnd?.toISOString() ?? null,
+      }))}
       payments={payments.map((row) => ({
         id: row.id,
         email: row.email,
@@ -53,6 +90,7 @@ export default async function AdminPaymentsPage() {
         amountCents: row.amountCents,
         currency: row.currency,
         status: row.status,
+        invoiceNumber: row.billingDocuments[0]?.number ?? null,
         createdAt: row.createdAt.toISOString(),
         paidAt: row.paidAt?.toISOString() ?? null,
         consumedAt: row.consumedAt?.toISOString() ?? null,

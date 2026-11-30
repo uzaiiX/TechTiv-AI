@@ -34,16 +34,20 @@ type AnalyzePageViewProps = {
   /** Public marketing page vs in-portal shell. Same backend workflow. */
   variant?: "public" | "dashboard";
   accountEmail?: string | null;
+  /** An analysis the signed-in owner is reopening from the portal. */
+  resumeSession?: Session | null;
 };
 
 export function AnalyzePageView({
   variant = "public",
   accountEmail = null,
+  resumeSession = null,
 }: AnalyzePageViewProps) {
   const isDashboard = variant === "dashboard";
   const [error, setError] = useState<string | null>(null);
   const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
   const [paymentReceived, setPaymentReceived] = useState(false);
+  const [planPending, setPlanPending] = useState(false);
   const [phase, setPhase] = useState<Phase>({
     kind: "consultation",
     session: null,
@@ -57,12 +61,24 @@ export function AnalyzePageView({
       setPaymentNotice(
         "Payment received. Your questions are still here. Start the research when you are ready.",
       );
+    } else if (params.get("plan") === "success") {
+      setPlanPending(true);
+      setPaymentNotice(
+        "Thanks. Your plan is being set up. Your questions are still here, and you can start the research in a moment.",
+      );
     } else if (params.get("payment") === "cancel") {
       setPaymentNotice("Payment was not completed. You can try again.");
     }
   }, []);
 
   useEffect(() => {
+    if (resumeSession) {
+      const next: Phase = { kind: "consultation", session: resumeSession };
+      setPhase(next);
+      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      setRestored(true);
+      return;
+    }
     const raw = window.sessionStorage.getItem(SESSION_KEY);
     if (!raw) {
       setRestored(true);
@@ -76,7 +92,7 @@ export function AnalyzePageView({
     } finally {
       setRestored(true);
     }
-  }, []);
+  }, [resumeSession]);
 
   const persist = (next: Phase) => {
     setPhase(next);
@@ -205,6 +221,7 @@ export function AnalyzePageView({
               accountEmail={accountEmail}
               returnPath={isDashboard ? "/dashboard/analyze" : "/analyze"}
               paymentReceived={paymentReceived}
+              planPending={planPending}
               onSession={(session) =>
                 persist({ kind: "consultation", session })
               }

@@ -1,6 +1,6 @@
 import { DOMAIN_FRESHNESS_DAYS } from "@/lib/analysis/constants";
 import { isPendingGuestEmail } from "@/lib/analysis/guest";
-import { arePaymentsEnabled } from "@/lib/billing/settings";
+import { readBillingSwitches } from "@/lib/billing/settings";
 import { gatePipelineStart, type PipelineGate } from "@/lib/billing/gate";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
@@ -14,6 +14,8 @@ export type PublicReportLink = {
 export type ResearchGateResult = {
   gate: PipelineGate | { status: "allow" };
   paymentsOn: boolean;
+  /** Monthly and yearly plans are on sale, so the pay screen can offer them. */
+  plansOpen: boolean;
   email: string;
   existingPublicReport: PublicReportLink | null;
 };
@@ -78,13 +80,16 @@ export async function prepareResearchGate(
     });
   }
 
-  const paymentsOn = await arePaymentsEnabled();
+  const switches = await readBillingSwitches();
+  const paymentsOn = switches.paymentsEnabled;
+  const plansOpen = switches.paymentsEnabled && switches.subscriptionsEnabled;
   const existingPublicReport = await findPublicReport(analysis.domain, analysisId);
 
   if (!paymentsOn) {
     return {
       gate: { status: "allow" },
       paymentsOn,
+      plansOpen,
       email,
       existingPublicReport,
     };
@@ -93,7 +98,8 @@ export async function prepareResearchGate(
   const gate = await gatePipelineStart({
     email,
     excludeAnalysisId: analysisId,
+    planCreditAllowed: Boolean(accountEmail) && accountEmail === email.trim().toLowerCase(),
   });
 
-  return { gate, paymentsOn, email, existingPublicReport };
+  return { gate, paymentsOn, plansOpen, email, existingPublicReport };
 }

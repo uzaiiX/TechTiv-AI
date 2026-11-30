@@ -8,13 +8,19 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
-import Link from "next/link";
 import { SectionWrapper } from "@/components/animations/section-wrapper";
 import { PricingCalculator } from "@/components/sections/pricing/pricing-calculator";
 import { PageHero } from "@/components/shared/page-hero";
 import { AnimatedIcon } from "@/components/ui/animated-icon";
 import { Button } from "@/components/ui/button";
 import { GlassPanel } from "@/components/ui/glass-panel";
+import { ConsultantPlanCards } from "@/components/pages/pricing/consultant-plans";
+import {
+  SelfServePlans,
+  type CurrentPlanSummary,
+  type WaitingAnalysis,
+} from "@/components/pages/pricing/self-serve-plans";
+import { agentPlans, automationPlans } from "@/lib/consultant-plans";
 import { formatCurrency } from "@/lib/pricing";
 import {
   addOnServices,
@@ -24,7 +30,6 @@ import {
   pricingFactors,
   pricingFaqs,
   pricingModels,
-  pricingTiers,
 } from "@/lib/pricing-page-data";
 import { cn } from "@/lib/utils";
 
@@ -66,81 +71,21 @@ function SectionHeading({
   );
 }
 
-function PricingTierCard({ tier }: { tier: (typeof pricingTiers)[number] }) {
-  return (
-    <motion.div
-      variants={fadeUp}
-      className={cn(
-        "relative overflow-hidden rounded-surface-xl border bg-surface-card p-8 transition-transform duration-300 hover:-translate-y-1 sm:p-10",
-        tier.featured
-          ? "border-accent-lime/30 bg-gradient-to-br from-accent-lime/[0.04] to-surface-card shadow-[0_0_60px_var(--shadow-lime)]"
-          : "border-border-subtle",
-      )}
-    >
-      {tier.badge ? (
-        <div className="absolute top-0 right-6 rounded-b-lg bg-accent-lime px-3.5 py-1.5 text-[0.68rem] font-extrabold tracking-[1px] text-on-accent">
-          {tier.badge}
-        </div>
-      ) : null}
+type PricingPageViewProps = {
+  plansOpen?: boolean;
+  signedIn?: boolean;
+  currentPlan?: CurrentPlanSummary | null;
+  notice?: string | null;
+  waitingAnalysis?: WaitingAnalysis | null;
+};
 
-      <p className="mb-5 text-[0.7rem] font-bold tracking-[3px] text-text-muted uppercase">
-        {tier.name}
-      </p>
-
-      {tier.price ? (
-        <div className="mb-2 flex items-start gap-1 font-display">
-          <span className="pt-2 text-[1.3rem] font-semibold text-text-muted">$</span>
-          <span className="text-[3.2rem] leading-none font-bold price-num sm:text-[4rem]">
-            {tier.price}
-          </span>
-          {tier.priceSuffix ? (
-            <span className="pt-6 text-[0.85rem] text-text-muted">{tier.priceSuffix}</span>
-          ) : null}
-        </div>
-      ) : (
-        <p className="mb-2 font-display text-[2.5rem] leading-none font-bold text-text-primary">
-          Custom
-        </p>
-      )}
-
-      <p className="mb-8 text-[0.88rem] text-text-muted">{tier.tagline}</p>
-      <hr className="mb-7 border-0 border-t border-border-subtle" />
-
-      <ul className="space-y-3">
-        {tier.features.map((feature) => (
-          <li
-            key={feature.text}
-            className="flex items-start gap-2.5 text-[0.85rem] leading-normal text-text-muted"
-          >
-            <span
-              className={cn(
-                "mt-0.5 shrink-0 text-[0.8rem]",
-                feature.included ? "text-brand" : "text-faint",
-              )}
-            >
-              {feature.included ? "✓" : "✗"}
-            </span>
-            {feature.text}
-          </li>
-        ))}
-      </ul>
-
-      <Link
-        href={tier.cta.href}
-        className={cn(
-          "mt-8 block rounded-[10px] py-3.5 text-center text-[0.9rem] font-bold no-underline transition-all duration-200",
-          tier.cta.primary
-            ? "btn-lime"
-            : "border border-border-subtle text-text-body hover:border-brand-cyan hover:text-brand",
-        )}
-      >
-        {tier.cta.label}
-      </Link>
-    </motion.div>
-  );
-}
-
-export function PricingPageView() {
+export function PricingPageView({
+  plansOpen = false,
+  signedIn = false,
+  currentPlan = null,
+  notice = null,
+  waitingAnalysis = null,
+}: PricingPageViewProps) {
   return (
     <>
       <PageHero
@@ -160,30 +105,62 @@ export function PricingPageView() {
         ]}
       />
 
-      {/* Subscription tiers */}
-      <SectionWrapper className="bg-bg-secondary/50 pt-0">
+      {/* Track A: self-serve plans (only while an admin has plans open) */}
+      {plansOpen ? (
+        <SectionWrapper id="plans" className="bg-bg-secondary/50 pt-0">
+          <SectionHeading
+            label="— Self-serve plans"
+            title={
+              <>
+                Blueprints Every Month,{" "}
+                <span className="text-gradient-cyan">Pay Online</span>
+              </>
+            }
+            description="Pick a plan, pay with Stripe, and use your monthly blueprints right away. Switch or cancel any time."
+          />
+          <SelfServePlans
+            signedIn={signedIn}
+            current={currentPlan}
+            notice={notice}
+            waitingAnalysis={waitingAnalysis}
+          />
+        </SectionWrapper>
+      ) : null}
+
+      {/* Track B: done-for-you automation */}
+      <SectionWrapper
+        id="automation"
+        className={plansOpen ? "bg-grid" : "bg-bg-secondary/50 pt-0"}
+      >
         <SectionHeading
-          label="— Subscription Plans"
+          label="— Done-for-you automation"
           title={
             <>
-              Monthly Plans That{" "}
-              <span className="text-gradient-cyan">Scale With You</span>
+              We Build and Run It{" "}
+              <span className="text-gradient-cyan">For You</span>
             </>
           }
-          description="Start with Growth, expand to Scale, or go full Enterprise — every plan includes our core AI automation platform."
+          description="Monthly plans where our team sets up your automations, connects your tools and keeps them working. A consultant scopes it with you first."
         />
+        <ConsultantPlanCards plans={automationPlans} />
+      </SectionWrapper>
 
-        <motion.div
-          className="grid gap-5 lg:grid-cols-3"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-60px" }}
-          variants={stagger}
-        >
-          {pricingTiers.map((tier) => (
-            <PricingTierCard key={tier.id} tier={tier} />
-          ))}
-        </motion.div>
+      {/* Track C: managed agentic AI */}
+      <SectionWrapper
+        id="agents"
+        className={plansOpen ? "bg-bg-secondary/50" : "bg-grid"}
+      >
+        <SectionHeading
+          label="— Managed AI agents"
+          title={
+            <>
+              AI Agents That{" "}
+              <span className="text-gradient-cyan">Work Under Watch</span>
+            </>
+          }
+          description="We build AI agents for your business, run them, and keep a person in charge of anything risky. A consultant helps you pick the first job for an agent."
+        />
+        <ConsultantPlanCards plans={agentPlans} />
       </SectionWrapper>
 
       {/* Pricing models */}

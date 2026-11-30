@@ -1,32 +1,39 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/leads-api";
-import { setPaymentsEnabled } from "@/lib/billing/settings";
+import {
+  readBillingSwitches,
+  setPaymentsEnabled,
+  setSubscriptionsEnabled,
+} from "@/lib/billing/settings";
 
 export async function PATCH(request: Request) {
   const auth = await requireAdminApi();
   if ("error" in auth && auth.error) return auth.error;
 
-  let body: { paymentsEnabled?: boolean };
+  let body: { paymentsEnabled?: unknown; subscriptionsEnabled?: unknown };
   try {
-    body = (await request.json()) as { paymentsEnabled?: boolean };
+    body = (await request.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  if (typeof body.paymentsEnabled !== "boolean") {
+  const hasPayments = typeof body.paymentsEnabled === "boolean";
+  const hasPlans = typeof body.subscriptionsEnabled === "boolean";
+  if (!hasPayments && !hasPlans) {
     return NextResponse.json(
-      { error: "paymentsEnabled must be true or false" },
+      { error: "Send paymentsEnabled or subscriptionsEnabled as true or false" },
       { status: 400 },
     );
   }
 
   try {
-    const paymentsEnabled = await setPaymentsEnabled(body.paymentsEnabled);
-    return NextResponse.json({ paymentsEnabled });
+    if (hasPayments) await setPaymentsEnabled(body.paymentsEnabled as boolean);
+    if (hasPlans) await setSubscriptionsEnabled(body.subscriptionsEnabled as boolean);
+    return NextResponse.json(await readBillingSwitches());
   } catch (error) {
     console.error("[api/admin/billing]", error);
     return NextResponse.json(
-      { error: "Could not update the payments switch" },
+      { error: "Could not update the billing switch" },
       { status: 500 },
     );
   }
