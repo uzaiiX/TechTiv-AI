@@ -823,5 +823,5 @@ TechTivAI — Phase 5 admin reports
 30-Nov-2026
 TechTivAI — Render PDF / Chromium check
 [✅] `/health` only means Redis/DB ready. Added `GET /health/pdf` to verify Playwright Chromium can launch on Render.
-[✅] Render build should use `npm run build:render` (installs Chromium with deps). Without that, PDF downloads fail while the worker still looks healthy.
+[✅] Render free cannot run `playwright install --with-deps` (no root/`su`). Worker deploys with `backend/Dockerfile` (Playwright image that already has Chromium).
 

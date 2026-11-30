@@ -64,7 +64,7 @@ export async function GET(_request: Request, context: RouteContext) {
       {
         error: "Failed to generate PDF",
         detail,
-        hint: "Open https://<your-worker>/health/pdf — chromium must be \"ok\". Render build needs: npm run build:render",
+        hint: "Open https://<your-worker>/health/pdf — chromium must be \"ok\". On Render free, deploy the worker as Docker using backend/Dockerfile.",
       },
       { status: 500 },
     );

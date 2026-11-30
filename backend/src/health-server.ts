@@ -99,7 +99,7 @@ async function handleRequest(
         error: probe.error ?? null,
         hint: probe.ok
           ? null
-          : "On Render, set Build Command to include: npx playwright install --with-deps chromium",
+          : "On Render free tier, deploy this worker as a Docker service using backend/Dockerfile (Playwright image). Native builds cannot run playwright install --with-deps (no root).",
       });
       return;
     }

@@ -174,29 +174,31 @@ npm run build
 Create a Vercel project with `web` as the root directory. Configure the web
 environment variables from `web/.env.example`.
 
-### Worker — Render free web service
+### Worker — Render (recommended: Docker on free tier)
 
-Create a Render **Web Service**:
+`playwright install --with-deps` needs root/`su`. **Render free native Node builds cannot do that** (you get `su: Authentication failure`).
+
+**Use Docker** so Chromium comes from the Playwright image (no root install):
 
 ```text
+Environment: Docker
 Root directory: backend
-Build command: npm install && npm run build:render
-Start command: npm start
+Dockerfile path: ./Dockerfile
 Health check path: /health
 ```
 
-`build:render` installs Playwright **Chromium** (`npx playwright install --with-deps chromium`).
-Without that step, `/health` can still show `ready` while PDF downloads fail.
+Do **not** set a custom Build/Start command when using Docker — the Dockerfile handles install + start.
 
-**Check Chromium on Render after deploy:**
+**Check Chromium after deploy:**
 
 ```text
-https://your-worker.onrender.com/health      → Redis/DB only
+https://your-worker.onrender.com/health      → Redis/DB only ("ready")
 https://your-worker.onrender.com/health/pdf → must return "chromium":"ok"
 ```
 
-If `/health/pdf` fails with “Executable doesn't exist”, rebuild with the command above.
-Chromium also needs enough RAM (about 1 GB+); free/tiny instances often OOM on PDF.
+Native Node (not Docker) is only for machines where you can install OS packages. Free Render should use Docker.
+
+Chromium needs RAM; if PDF still fails after `chromium:ok`, upgrade instance size or expect free-tier OOM on large PDFs.
 
 Configure the worker variables from `backend/.env.example`, including:
 
