@@ -180,10 +180,23 @@ Create a Render **Web Service**:
 
 ```text
 Root directory: backend
-Build command: npm install && npm run db:generate && npm run build
+Build command: npm install && npm run build:render
 Start command: npm start
 Health check path: /health
 ```
+
+`build:render` installs Playwright **Chromium** (`npx playwright install --with-deps chromium`).
+Without that step, `/health` can still show `ready` while PDF downloads fail.
+
+**Check Chromium on Render after deploy:**
+
+```text
+https://your-worker.onrender.com/health      → Redis/DB only
+https://your-worker.onrender.com/health/pdf → must return "chromium":"ok"
+```
+
+If `/health/pdf` fails with “Executable doesn't exist”, rebuild with the command above.
+Chromium also needs enough RAM (about 1 GB+); free/tiny instances often OOM on PDF.
 
 Configure the worker variables from `backend/.env.example`, including:
 

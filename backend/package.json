@@ -7,6 +7,8 @@
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "build": "tsc",
+    "pdf:install": "playwright install --with-deps chromium",
+    "build:render": "npm run db:generate && npm run pdf:install && npm run build",
     "db:generate": "prisma generate",
     "health": "tsx src/health-check.ts",
     "test:enqueue": "tsx src/test-enqueue.ts",

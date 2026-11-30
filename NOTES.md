@@ -820,3 +820,8 @@ TechTivAI — Phase 5 admin reports
 [✅] Fixed Analytics `activeSubscriptions` to count real ACTIVE subscriptions and linked it to the subscribers report.
 [✅] Admin report PDF uses the Chromium worker (`type: admin_report`) like invoices/FSDs — not browser print — with branded letterhead and print-safe dark text.
 
+30-Nov-2026
+TechTivAI — Render PDF / Chromium check
+[✅] `/health` only means Redis/DB ready. Added `GET /health/pdf` to verify Playwright Chromium can launch on Render.
+[✅] Render build should use `npm run build:render` (installs Chromium with deps). Without that, PDF downloads fail while the worker still looks healthy.
+

@@ -5,6 +5,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import { ZodError } from "zod";
+import { probeChromium } from "./documents/browser.js";
 import { renderDocumentPdf } from "./documents/render.js";
 
 export type WorkerHealthState = {
@@ -73,6 +74,32 @@ async function handleRequest(
         service: "techtivai-worker",
         ...state,
         uptimeSeconds: Math.round(process.uptime()),
+        note: "This checks Redis/DB readiness only. Use GET /health/pdf to verify Chromium.",
+      });
+      return;
+    }
+
+    // Verifies Playwright Chromium can launch (Render build must install browsers).
+    if (request.method === "GET" && url.pathname === "/health/pdf") {
+      if (state.status !== "ready") {
+        sendJson(response, 503, {
+          service: "techtivai-worker",
+          chromium: "skipped",
+          workerStatus: state.status,
+          error: "Worker is not ready yet",
+        });
+        return;
+      }
+
+      const probe = await probeChromium();
+      sendJson(response, probe.ok ? 200 : 503, {
+        service: "techtivai-worker",
+        chromium: probe.ok ? "ok" : "failed",
+        executablePath: probe.executablePath,
+        error: probe.error ?? null,
+        hint: probe.ok
+          ? null
+          : "On Render, set Build Command to include: npx playwright install --with-deps chromium",
       });
       return;
     }

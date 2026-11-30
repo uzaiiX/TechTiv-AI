@@ -58,8 +58,14 @@ export async function GET(_request: Request, context: RouteContext) {
     }
 
     console.error("[api/analysis/[id]/pdf] failed:", error);
+    const detail =
+      error instanceof Error ? error.message.slice(0, 400) : undefined;
     return NextResponse.json(
-      { error: "Failed to generate PDF" },
+      {
+        error: "Failed to generate PDF",
+        detail,
+        hint: "Open https://<your-worker>/health/pdf — chromium must be \"ok\". Render build needs: npm run build:render",
+      },
       { status: 500 },
     );
   }
